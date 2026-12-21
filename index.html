@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Cuenta regresiva para Navidad</title>
+  <meta name="description" content="¿Cuánto falta para Navidad? Cuenta regresiva en hora UTC−4.">
+  <meta name="theme-color" content="#07070c">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-phase="advent">
+  <div class="scene" id="scene" aria-hidden="true"></div>
+  <canvas id="pile" aria-hidden="true"></canvas>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div class="lights" id="lights" aria-hidden="true"></div>
+
+  <!-- Acciones: iconos arriba a la derecha -->
+  <nav class="actions" aria-label="Acciones">
+    <button class="icon" id="btn-notify" aria-pressed="false" aria-label="Activar aviso" title="Avisarme 1 hora antes y a medianoche">
+      <svg class="i-off" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+      <svg class="i-on" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" fill="currentColor"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="M2 8c0-2.2.7-4.3 2-6M22 8a10 10 0 0 0-2-6"/></svg>
+    </button>
+    <button class="icon" id="btn-share" aria-label="Compartir enlace" title="Compartir enlace (C)">
+      <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
+    </button>
+    <button class="icon" id="btn-fs" aria-pressed="false" aria-label="Pantalla completa" title="Pantalla completa (F)">
+      <svg class="i-off" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M16 21h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+      <svg class="i-on" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M16 21v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
+    </button>
+  </nav>
+
+  <main>
+    <header class="head">
+      <p class="tag" id="tag">Adviento</p>
+      <h1 id="name">Navidad</h1>
+      <p class="date">
+        <span id="date-day"></span>
+        <span id="date-time"></span>
+      </p>
+    </header>
+
+    <div class="clock" id="clock" role="timer" aria-live="off">
+      <div class="unit" data-u="d"><div class="digits"></div><span class="label">días</span></div>
+      <span class="sep" aria-hidden="true">:</span>
+      <div class="unit" data-u="h"><div class="digits"></div><span class="label">horas</span></div>
+      <span class="sep" aria-hidden="true">:</span>
+      <div class="unit" data-u="m"><div class="digits"></div><span class="label">minutos</span></div>
+      <span class="sep" aria-hidden="true">:</span>
+      <div class="unit" data-u="s"><div class="digits"></div><span class="label">segundos</span></div>
+    </div>
+
+    <p class="msg" id="msg"><span id="msg-text" aria-hidden="true"></span><span class="caret" aria-hidden="true"></span><span class="sr-only" id="msg-sr" aria-live="polite"></span></p>
+
+    <ol class="advent" id="advent" aria-label="Calendario de Adviento"></ol>
+  </main>
+
+  <!-- Intro del 25 de diciembre -->
+  <div class="intro" id="intro" aria-hidden="true">
+    <p class="intro-text">Ha llegado</p>
+    <div class="intro-glow"><div class="intro-star"></div></div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
