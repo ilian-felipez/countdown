@@ -53,6 +53,19 @@
     <p class="msg" id="msg"><span id="msg-text" aria-hidden="true"></span><span class="caret" aria-hidden="true"></span><span class="sr-only" id="msg-sr" aria-live="polite"></span></p>
 
     <ol class="advent" id="advent" aria-label="Calendario de Adviento"></ol>
+
+    <!-- Aparece cuando termina la cuenta: abre regalo/ -->
+    <form class="gift" id="gift" autocomplete="off" hidden>
+      <p class="gift-title">Hay algo más para ti</p>
+      <div class="gift-field">
+        <input id="gift-pw" type="password" placeholder="Contraseña" aria-label="Contraseña" autocapitalize="off" spellcheck="false" required>
+        <button type="submit" aria-label="Abrir">
+          <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+      <p class="gift-hint">Pista: nuestros nombres, juntos, en modo contraseña</p>
+      <p class="gift-err" id="gift-err" aria-live="polite"></p>
+    </form>
   </main>
 
   <!-- Intro del 25 de diciembre -->
@@ -63,6 +76,7 @@
 
   <div class="toast" id="toast" role="status"></div>
 
+  <script src="gift-crypto.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

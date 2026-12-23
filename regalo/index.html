@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Un regalo</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#2c0a12">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
+  <link rel="stylesheet" href="regalo.css">
+</head>
+<body data-state="loading">
+  <!-- Ambiente: guirnalda de luces cálidas y nieve suave -->
+  <div class="lights" id="lights" aria-hidden="true"></div>
+  <div class="snow" id="snow" aria-hidden="true"></div>
+
+  <a class="back" href="../" aria-label="Volver a la cuenta regresiva">
+    <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+    <span>Volver</span>
+  </a>
+
+  <!-- Antes del 25 -->
+  <section class="screen" id="wait">
+    <svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l1.6 8.9 8.9 1.6-8.9 1.6L12 22.5l-1.6-8.9-8.9-1.6 8.9-1.6z"/></svg>
+    <p class="eyebrow">Todavía no</p>
+    <h1>La sala abre el <em>25 de diciembre</em></h1>
+    <a class="btn ghost" href="../">Ver cuánto falta</a>
+  </section>
+
+  <!-- Contraseña -->
+  <section class="screen" id="gate">
+    <svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l1.6 8.9 8.9 1.6-8.9 1.6L12 22.5l-1.6-8.9-8.9-1.6 8.9-1.6z"/></svg>
+    <p class="eyebrow">Exposición privada</p>
+    <h1>Escribe la <em>contraseña</em></h1>
+    <form id="gate-form" class="field" autocomplete="off">
+      <input id="pw" type="password" placeholder="Contraseña" aria-label="Contraseña" autocapitalize="off" spellcheck="false" required>
+      <button type="submit" aria-label="Entrar">
+        <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </form>
+    <p class="hint">Pista: nuestros nombres, juntos, en modo contraseña</p>
+    <p class="err" id="err" aria-live="polite"></p>
+  </section>
+
+  <!-- Cargando -->
+  <section class="screen" id="loading">
+    <span class="spinner" aria-hidden="true"></span>
+    <p class="hint">Abriendo la sala…</p>
+  </section>
+
+  <!-- La exposición -->
+  <main class="gift" id="gift">
+    <!-- Entrada -->
+    <section class="hero">
+      <header class="exhibition">
+        <p class="eyebrow"><span class="rule"></span>Exposición de Navidad · 2026<span class="rule"></span></p>
+        <h1>Nuestro <em>tracklist</em></h1>
+        <p class="by" id="by"></p>
+      </header>
+
+      <div class="exhibit">
+        <figure class="frame frame-lg">
+          <img id="poster" alt="Tracklist" width="1600" height="2400">
+        </figure>
+      </div>
+
+      <aside class="placard placard-hero">
+        <p class="no">Obra principal</p>
+        <h3 class="placard-title">Tracklist</h3>
+        <p class="placard-artist" id="hero-artist"></p>
+        <p class="placard-text">Cuatro canciones, cuatro fotografías. Una por cada canción que es nuestra.</p>
+        <div class="placard-actions">
+          <a class="btn" href="#tracks">
+            <span class="label">Recorrer la colección</span>
+            <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+          </a>
+          <button class="btn ghost dl" id="dl-poster">
+            <svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+            <span class="label">Descargar en alta calidad</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Invita a bajar: desaparece al hacer scroll -->
+      <a class="scroll-cue" id="scroll-cue" href="#tracks" aria-label="Bajar a la colección">
+        <svg viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg>
+      </a>
+    </section>
+
+    <!-- Colección: una obra por canción -->
+    <section class="tracks" id="tracks" aria-roledescription="carrusel" aria-label="Canciones">
+      <header class="tracks-head">
+        <p class="eyebrow"><span class="rule"></span>La colección<span class="rule"></span></p>
+        <p class="counter" id="counter" aria-live="polite"></p>
+      </header>
+
+      <div class="viewport" id="viewport" tabindex="0">
+        <ol class="slides" id="slides"></ol>
+      </div>
+
+      <nav class="carousel-nav" aria-label="Navegación de la colección">
+        <button class="arrow" id="prev" aria-label="Obra anterior">
+          <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div class="dots" id="dots"></div>
+        <button class="arrow" id="next" aria-label="Obra siguiente">
+          <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+        <button class="arrow play" id="play" aria-label="Pausar" aria-pressed="true">
+          <svg class="i-pause" viewBox="0 0 24 24"><path d="M9 6.5v11M15 6.5v11"/></svg>
+          <svg class="i-play" viewBox="0 0 24 24"><path d="M8.5 6.2v11.6l9.2-5.8z" class="fill"/></svg>
+        </button>
+      </nav>
+    </section>
+
+    <!-- Salida -->
+    <footer class="all">
+      <svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l1.6 8.9 8.9 1.6-8.9 1.6L12 22.5l-1.6-8.9-8.9-1.6 8.9-1.6z"/></svg>
+      <h2>Llévate la <em>colección completa</em></h2>
+      <button class="btn dl" id="dl-all">
+        <svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+        <span class="label">Descargar todo</span>
+      </button>
+      <p class="hint" id="all-note"></p>
+
+      <div class="signature">
+        <span class="seal" id="seal" aria-hidden="true"></span>
+        <p class="sign-pre">Con amor, esta Navidad</p>
+        <p class="sign" id="sign"></p>
+        <p class="sign-date" id="sign-date"></p>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Visor a pantalla completa: muestra el ORIGINAL, sin pérdida -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Imagen en calidad original" hidden>
+    <div class="lb-scroll" id="lb-scroll"><img id="lb-img" alt=""></div>
+    <div class="lb-bar">
+      <p class="lb-status" id="lb-status"></p>
+      <button class="lb-btn" id="lb-zoom" aria-label="Ampliar a tamaño real" aria-pressed="false">
+        <svg class="i-in" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2M11 8v6M8 11h6"/></svg>
+        <svg class="i-out" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2M8 11h6"/></svg>
+      </button>
+      <button class="lb-btn" id="lb-close" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <template id="slide-tpl">
+    <li class="slide" aria-roledescription="diapositiva">
+      <div class="exhibit">
+        <figure class="frame"><img alt="" width="1600" height="2400"></figure>
+      </div>
+      <aside class="placard">
+        <p class="no"></p>
+        <h3 class="placard-title"></h3>
+        <p class="placard-artist"></p>
+        <dl class="placard-meta">
+          <div><dt>Del álbum</dt><dd class="album"></dd></div>
+          <div><dt>Duración</dt><dd class="duration"></dd></div>
+        </dl>
+        <div class="placard-actions">
+          <a class="btn yt" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9.2v5.6l4.8-2.8z" class="fill"/></svg>
+            <span class="label">Escuchar en YouTube</span>
+          </a>
+          <button class="btn ghost dl">
+            <svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+            <span class="label">Descargar en alta calidad</span>
+          </button>
+        </div>
+      </aside>
+    </li>
+  </template>
+
+  <script src="../gift-crypto.js"></script>
+  <script src="regalo.js"></script>
+</body>
+</html>

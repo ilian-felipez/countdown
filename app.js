@@ -26,10 +26,11 @@
   const xmas = (year) => Date.UTC(year, 11, 25, -OFFSET_H);
 
   // La Navidad que toca: la de este año hasta que termina el 25; luego, la del siguiente.
-  function currentXmas(t) {
-    let y = new Date(t + OFFSET_H * 3_600_000).getUTCFullYear();
-    if (t >= xmas(y) + DAY) y++;
-    return { year: y, target: xmas(y) };
+  // Fecha fija: al terminar, la página se queda en modo "llegó" (con el regalo)
+  // y ya no salta a la Navidad del año siguiente.
+  const YEAR = 2026;
+  function currentXmas() {
+    return { year: YEAR, target: xmas(YEAR) };
   }
 
   // Días de calendario que faltan (el 24 a cualquier hora → 1; el 25 → 0)
@@ -400,6 +401,7 @@
       $('#date-time').textContent = `${fmtTime.format(x.target)} h · UTC−4`;
       setMessages(MESSAGES[dl] ?? FAR_MESSAGES, lastDl === null);
       renderAdvent(dl);
+      $('#gift').hidden = phase !== 'xmas';
     }
 
     document.title = phase === 'xmas'
@@ -1049,6 +1051,35 @@
 
   let resizeTimer = 0;
   addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(resize, 150); });
+
+  // ---------- Regalo: contraseña → regalo/ ----------
+  const giftForm = $('#gift');
+  const giftPw = $('#gift-pw');
+  const giftErr = $('#gift-err');
+  const savedPw = localStorage.getItem(Gift.SESSION_KEY);
+  if (savedPw) giftPw.value = savedPw; // ya la escribió antes en este dispositivo
+
+  giftForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = giftForm.querySelector('button');
+    btn.disabled = true;
+    giftForm.classList.add('checking');
+    const ok = await Gift.unlock(giftPw.value, 'regalo/data/');
+    giftForm.classList.remove('checking');
+    btn.disabled = false;
+    if (ok) {
+      localStorage.setItem(Gift.SESSION_KEY, giftPw.value);
+      giftForm.classList.add('opened');
+      setTimeout(() => { location.href = 'regalo/'; }, reduceMotion ? 0 : 650);
+    } else {
+      giftErr.textContent = 'Esa no es. Prueba otra vez.';
+      giftForm.classList.remove('shake');
+      void giftForm.offsetWidth;
+      giftForm.classList.add('shake');
+      giftPw.select();
+    }
+  });
+  giftPw.addEventListener('input', () => { giftErr.textContent = ''; });
 
   // ---------- Inicio ----------
   resize();

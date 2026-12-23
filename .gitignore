@@ -1,0 +1,7 @@
+# Las imágenes originales NUNCA se suben: el repo es público.
+# En GitHub solo van las versiones cifradas (regalo/data/*.bin).
+*.jpg
+*.jpeg
+*.png
+tools/gift.config.json
+tools/.cache/

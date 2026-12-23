@@ -62,6 +62,39 @@ El icono de **campana** (arriba a la derecha) pide permiso y avisa **1 hora ante
 - Necesitan `https` o `localhost`. Abriendo `index.html` con doble clic no funcionan: usa `npx serve .`.
 - En iPhone solo funcionan si la página se añade a la pantalla de inicio.
 
+## Cuando termina la cuenta: el regalo
+
+La cuenta es hasta el 25 de diciembre de 2026 y **no salta al año siguiente**: al llegar, la página se queda en modo "llegó" y aparece un campo de contraseña. Con la contraseña correcta se abre `regalo/`:
+
+- el tracklist principal, con botón para descargarlo;
+- un carrusel con cada canción: imagen, datos, botón a YouTube y botón para descargar su cuadro;
+- **Descargar todo**: sin zip. En el móvil abre el menú de compartir para guardar las fotos en la galería; en el ordenador deja elegir una carpeta y las guarda sueltas; si el navegador no puede, las descarga una por una;
+- al tocar una imagen se ve el original a pantalla completa, con zoom a tamaño real.
+
+Antes del 25, `regalo/` solo muestra "La sala abre el 25 de diciembre".
+
+### Las fotos están cifradas
+
+El repositorio es público, así que las imágenes **no se suben tal cual** (`.gitignore` excluye los `.jpg`). En `regalo/data/` solo hay archivos cifrados con AES-256-GCM, con una clave derivada de la contraseña (PBKDF2, 250 000 iteraciones). Sin la contraseña son ilegibles.
+
+Las descargas entregan **el archivo original exacto, byte a byte**. En pantalla se usa una vista previa de 1600 px para que cargue rápido.
+
+La contraseña no distingue mayúsculas e ignora espacios y los signos `& + - _`.
+
+### Cambiar la contraseña, las imágenes o los datos
+
+1. Deja las imágenes originales en la raíz del proyecto.
+2. Edita `tools/gift.config.json` (privado, no se sube): nombres de archivo, títulos, artistas, álbumes, enlaces de YouTube…
+3. Ejecuta:
+
+   ```bash
+   node tools/build-gift.mjs "nueva-contraseña"
+   ```
+
+4. Sube `regalo/data/` con `git add regalo/data && git commit && git push`.
+
+Requiere Node 18+ y Python con Pillow.
+
 ## Atajos
 
 - `C`: copiar el enlace
