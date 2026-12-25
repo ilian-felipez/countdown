@@ -79,7 +79,7 @@ El repositorio es público, así que las imágenes **no se suben tal cual** (`.g
 
 Las descargas entregan **el archivo original exacto, byte a byte**. En pantalla se usa una vista previa de 1600 px para que cargue rápido.
 
-La contraseña no distingue mayúsculas e ignora espacios y los signos `& + - _`.
+La contraseña no distingue mayúsculas ni acentos e ignora espacios y signos. Los números que imitan letras (`3`=e, `1`=i, `4`=a, `0`=o) valen como la letra. Además puede aceptar variantes (nombres en otro orden, unidos con "y", "e"…): se configuran con `passwordParts` y `passwordJoiners` en `tools/gift.config.json` y se guardan cifradas en `k.json`.
 
 ### Cambiar la contraseña, las imágenes o los datos
 

@@ -10,6 +10,10 @@
 //   N.d.bin → vista previa para pantalla (1600 px, calidad 90)
 //   N.f.bin → el archivo original EXACTO (byte a byte, sin recomprimir):
 //             es lo que se descarga y lo que se ve al ampliar
+// Variantes de la contraseña (opcional): en gift.config.json,
+//   "passwordParts": [["ana"], ["luis", "lu"]], "passwordJoiners": ["y", "e"]
+// acepta los nombres en cualquier orden, juntos o con esas uniones. Cada variante
+// abre una "ranura" cifrada de k.json; los nombres nunca quedan en el código público.
 // Requiere Python con Pillow para redimensionar.
 
 import { webcrypto as crypto } from 'node:crypto';
@@ -24,7 +28,8 @@ const CACHE = join(ROOT, 'tools', '.cache');
 const ITER = 250_000;
 
 // Igual que normalize() en gift-crypto.js
-const normalize = (pw) => pw.normalize('NFC').toLowerCase().replace(/[\s&+\-_]/g, '');
+const normalize = (pw) => pw.normalize('NFD').toLowerCase()
+  .replace(/[0134@]/g, (c) => ({ 0: 'o', 1: 'i', 3: 'e', 4: 'a', '@': 'a' })[c]).replace(/[^a-z0-9]/g, '');
 
 const password = process.argv[2];
 if (!password) {
@@ -60,20 +65,38 @@ for (const it of items) {
 
 // 2) Clave
 const salt = crypto.getRandomValues(new Uint8Array(16));
-const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(normalize(password)), 'PBKDF2', false, ['deriveKey']);
-const key = await crypto.subtle.deriveKey(
-  { name: 'PBKDF2', salt, iterations: ITER, hash: 'SHA-256' },
-  material, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(normalize(password)), 'PBKDF2', false, ['deriveBits']);
+const bitsFrom = (mat) => crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: ITER, hash: 'SHA-256' }, mat, 256);
+const aesKey = (raw) => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt']);
+const rawKey = await bitsFrom(material);
+const key = await aesKey(rawKey);
 
-async function seal(bytes, name) {
+async function encrypt(k, bytes) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, bytes));
   const out = new Uint8Array(12 + ct.length);
   out.set(iv);
   out.set(ct, 12);
-  writeFileSync(join(OUT, name), out);
-  return out.length;
+  return out;
 }
+async function seal(bytes, name) {
+  const out = await encrypt(key, bytes);
+  writeFileSync(join(OUT, name), out);
+}
+
+// Todas las variantes de la contraseña, sin repetir la principal
+const [A = [], B = []] = config.passwordParts || [];
+const variants = new Set();
+for (const a of A) for (const b of B) for (const j of ['', ...(config.passwordJoiners || [])]) {
+  variants.add(normalize(a + j + b)).add(normalize(b + j + a));
+}
+variants.delete(normalize(password));
+const slots = await Promise.all([...variants].map(async (v) => {
+  const mat = await crypto.subtle.importKey('raw', new TextEncoder().encode(v), 'PBKDF2', false, ['deriveBits']);
+  return Buffer.from(await encrypt(await aesKey(await bitsFrom(mat)), rawKey)).toString('base64');
+}));
+slots.sort(); // orden sin relación con la variante
+const ver = Buffer.from(salt).toString('hex').slice(0, 8); // evita mezclar archivos viejos de la caché
 
 // 3) Cifrado
 rmSync(OUT, { recursive: true, force: true });
@@ -84,7 +107,7 @@ const entry = async (it) => {
   await seal(readFileSync(join(CACHE, `${it.id}.jpg`)), `${it.id}.d.bin`);
   await seal(full, `${it.id}.f.bin`);
   // fw/fh: píxeles reales del original (sus metadatos de 300 ppp harían que el navegador lo mostrara más pequeño)
-  return { d: `${it.id}.d.bin`, f: `${it.id}.f.bin`, file: it.file, w: it.w, h: it.h, fw: it.fw, fh: it.fh, bytes: full.length };
+  return { d: `${it.id}.d.bin?v=${ver}`, f: `${it.id}.f.bin?v=${ver}`, file: it.file, w: it.w, h: it.h, fw: it.fw, fh: it.fh, bytes: full.length };
 };
 
 const manifest = {
@@ -100,7 +123,7 @@ for (const it of items.slice(1)) {
 }
 
 await seal(new TextEncoder().encode(JSON.stringify(manifest)), 'm.bin');
-writeFileSync(join(OUT, 'k.json'), JSON.stringify({ v: 1, salt: Buffer.from(salt).toString('base64'), iter: ITER }));
+writeFileSync(join(OUT, 'k.json'), JSON.stringify({ v: 1, salt: Buffer.from(salt).toString('base64'), iter: ITER, slots }));
 
 const total = readdirSync(OUT).reduce((s, f) => s + statSync(join(OUT, f)).size, 0);
-console.log(`Listo: ${items.length} imágenes cifradas en regalo/data/ (${(total / 1e6).toFixed(1)} MB)`);
+console.log(`Listo: ${items.length} imágenes cifradas, ${variants.size + 1} contraseñas válidas, en regalo/data/ (${(total / 1e6).toFixed(1)} MB)`);
