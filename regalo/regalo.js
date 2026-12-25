@@ -23,7 +23,14 @@
 
   async function open(pw) {
     show('loading');
-    const res = await Gift.unlock(pw, BASE);
+    let res;
+    try {
+      res = await Gift.unlock(pw, BASE);
+    } catch {
+      show('gate');
+      $('#err').textContent = 'Sin conexión. Prueba otra vez.';
+      return false;
+    }
     if (!res) { show('gate'); return false; }
     localStorage.setItem(Gift.SESSION_KEY, pw); // no volver a pedirla en este dispositivo
     ({ key, manifest } = res);
@@ -214,8 +221,9 @@
   async function getFull(item, onProgress) {
     if (fullCache.has(item.f)) { onProgress?.(1); return fullCache.get(item.f); }
     const plain = await Gift.decrypt(key, await Gift.fetchBin(BASE + item.f, onProgress));
-    fullCache.set(item.f, plain);
-    return plain;
+    const blob = new Blob([plain], { type: 'image/jpeg' }); // Blob: el navegador puede pasarlo a disco y libera RAM
+    fullCache.set(item.f, blob);
+    return blob;
   }
 
   function save(blob, name) {
@@ -253,8 +261,7 @@
 
   function downloadOne(item, btn) {
     return withProgress(btn, async (set) => {
-      const plain = await getFull(item, set);
-      save(new Blob([plain], { type: 'image/jpeg' }), item.file);
+      save(await getFull(item, set), item.file);
     });
   }
 
@@ -275,9 +282,9 @@
     let done = 0;
     const out = [];
     for (const it of items) {
-      const plain = await getFull(it, (p) => set((done + p * it.bytes) / total));
+      const blob = await getFull(it, (p) => set((done + p * it.bytes) / total));
       done += it.bytes;
-      out.push({ it, plain });
+      out.push({ it, blob });
     }
     return out;
   }
@@ -304,7 +311,7 @@
           btn.style.setProperty('--p', p.toFixed(3));
           label.textContent = `Preparando… ${Math.round(p * 100)}%`;
         });
-        shareReady = list.map(({ it, plain }) => new File([plain], it.file, { type: 'image/jpeg' }));
+        shareReady = list.map(({ it, blob }) => new File([blob], it.file, { type: 'image/jpeg' }));
         label.textContent = `Guardar las ${shareReady.length} fotos`;
       } catch {
         label.textContent = 'Error, prueba otra vez';
@@ -323,10 +330,10 @@
         return downloadEach(btn);
       }
       return withProgress(btn, async (set) => {
-        for (const { it, plain } of await fetchAll(set)) {
+        for (const { it, blob } of await fetchAll(set)) {
           const fh = await dir.getFileHandle(it.file, { create: true });
           const w = await fh.createWritable();
-          await w.write(new Blob([plain], { type: 'image/jpeg' }));
+          await w.write(blob);
           await w.close();
         }
       });
@@ -337,8 +344,8 @@
 
   function downloadEach(btn) {
     return withProgress(btn, async (set) => {
-      for (const { it, plain } of await fetchAll(set)) {
-        save(new Blob([plain], { type: 'image/jpeg' }), it.file);
+      for (const { it, blob } of await fetchAll(set)) {
+        save(blob, it.file);
         await new Promise((r) => setTimeout(r, 400));   // los navegadores frenan descargas en ráfaga
       }
     });
@@ -364,12 +371,12 @@
     $('#lb-close').focus();
     lbStatus.textContent = 'Cargando calidad original… 0%';
     try {
-      const plain = await getFull(item, (p) => {
+      const blob = await getFull(item, (p) => {
         if (token === lbToken) lbStatus.textContent = `Cargando calidad original… ${Math.round(p * 100)}%`;
       });
       if (token !== lbToken) return;
       if (lbUrl) URL.revokeObjectURL(lbUrl);
-      lbUrl = URL.createObjectURL(new Blob([plain], { type: 'image/jpeg' }));
+      lbUrl = URL.createObjectURL(blob);
       lbImg.src = lbUrl;                  // …y se sustituye por el original sin pérdida
       lbStatus.textContent = `Calidad original · ${mb(item.bytes)}`;
     } catch {
@@ -381,6 +388,8 @@
     lbToken++;
     setZoom(false);
     lb.hidden = true;
+    lbImg.removeAttribute('src');         // suelta el original descomprimido (mucha RAM en móviles)
+    if (lbUrl) { URL.revokeObjectURL(lbUrl); lbUrl = null; }
     schedule();
     document.body.style.overflow = '';
   }
@@ -414,10 +423,11 @@
         const t = j / n;                                    // punto sobre la curva cuadrática
         const x = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * (x0 + seg / 2) + t * t * x1;
         const y = (1 - t) ** 2 * 2 + 2 * (1 - t) * t * (2 + sag * 2) + t * t * 2;
-        bulbs += `<circle class="bulb" cx="${x.toFixed(1)}" cy="${(y + 3).toFixed(1)}" r="${innerWidth < 480 ? 2.6 : 3.2}" style="--d:${(2 + Math.random() * 2.5).toFixed(2)}s;--delay:-${(Math.random() * 3).toFixed(2)}s"/>`;
+        const at = `cx="${x.toFixed(1)}" cy="${(y + 3).toFixed(1)}"`;
+        bulbs += `<circle class="halo" ${at} r="13"/><circle class="bulb" ${at} r="${innerWidth < 480 ? 2.6 : 3.2}" style="--d:${(2 + Math.random() * 2.5).toFixed(2)}s;--delay:-${(Math.random() * 3).toFixed(2)}s"/>`;
       }
     }
-    $('#lights').innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path class="wire" d="${d}"/>${bulbs}</svg>`;
+    $('#lights').innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><radialGradient id="halo"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".7"/><stop offset=".45" stop-color="#ffbe5a" stop-opacity=".22"/><stop offset="1" stop-color="#ffbe5a" stop-opacity="0"/></radialGradient></defs><path class="wire" d="${d}"/>${bulbs}</svg>`;
   }
 
   function buildSnow() {

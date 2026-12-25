@@ -52,11 +52,13 @@
     return out.buffer;
   }
 
-  // Devuelve { key, manifest } si la contraseña es correcta, o null si no
+  // Devuelve { key, manifest } si la contraseña es correcta, o null si no.
+  // Si falla la red lanza el error, para no decir que la contraseña está mal.
   async function unlock(password, base) {
+    const key = await deriveKey(password, base);
+    const sealed = await fetchBin(`${base}m.bin`);
     try {
-      const key = await deriveKey(password, base);
-      const plain = await decrypt(key, await fetchBin(`${base}m.bin`));
+      const plain = await decrypt(key, sealed);
       return { key, manifest: JSON.parse(new TextDecoder().decode(plain)) };
     } catch {
       return null; // GCM falla si la clave no es la correcta

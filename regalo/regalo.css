@@ -75,10 +75,10 @@ em { font-style: italic; color: var(--gold-soft); }
 .lights .wire { stroke: rgb(30 18 10 / .9); stroke-width: 1.2; fill: none; }
 .lights .bulb {
   fill: #ffe6b0;
-  filter: drop-shadow(0 0 4px #ffcf7a) drop-shadow(0 0 10px rgb(255 190 90 / .6));
   animation: glow var(--d, 3s) ease-in-out infinite alternate;
   animation-delay: var(--delay, 0s);
 }
+.lights .halo { fill: url(#halo); stroke: none; }   /* resplandor con degradado: mucho más barato que drop-shadow */
 @keyframes glow { to { opacity: .45; } }
 
 .snow { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }

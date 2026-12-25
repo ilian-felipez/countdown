@@ -11,7 +11,11 @@
     || (navigator.hardwareConcurrency || 8) <= 4
     || (navigator.deviceMemory || 8) <= 4;
   let quality = LITE ? 0.65 : 1;
-  const getDpr = () => Math.min(window.devicePixelRatio || 1, LITE ? 1.5 : 2);
+  // Tope de píxeles por canvas: en pantallas 2K/4K dibujar a resolución completa cuesta mucho y no se nota.
+  const MAX_PX = LITE ? 1.5e6 : 3.7e6;
+  const getDpr = () => Math.min(window.devicePixelRatio || 1, quality < 0.6 && !LITE ? 1 : LITE ? 1.5 : 2,
+    Math.sqrt(MAX_PX / (innerWidth * innerHeight)));
+  let dpr = getDpr(); // se actualiza en resize()
   const cnt = (n) => Math.max(1, Math.round(n * (LITE ? 0.5 : 1))); // elementos de las escenas
 
   // ---------- Reloj: Navidad en UTC-4 ----------
@@ -530,6 +534,7 @@
   let showTimer = 0;
 
   function launch() {
+    if (document.hidden) return; // oculta no se dibuja: se acumularían y saldrían todos juntos al volver
     rockets.push({
       x: rand(innerWidth * 0.12, innerWidth * 0.88),
       y: innerHeight + 10,
@@ -643,6 +648,10 @@
   // fuegos artificiales + confeti → "¡Feliz Navidad!" entra letra a letra.
   function epicIntro() {
     if (reduceMotion) return;
+    if (document.hidden) { // medianoche con la pestaña oculta: la intro espera a que vuelva
+      document.addEventListener('visibilitychange', epicIntro, { once: true });
+      return;
+    }
     const intro = $('#intro');
     intro.classList.remove('play');
     void intro.offsetWidth; // reinicia las animaciones
@@ -716,6 +725,7 @@
   const pileCanvas = $('#pile');
   const pctx = pileCanvas.getContext('2d');
   const COL = 4;
+  const PILE_VIEW = 0.22; // el montón más alto llega al 19.6% de la altura
   const PILE_CAP = { far: 0.05, advent: 0.08, close: 0.1, week: 0.12, eve: 0.15, xmas: 0.17 };
   const KERNEL = (() => {
     const sigma = 3.2, k = [];
@@ -831,12 +841,16 @@
 
   let lastW = 0;
   function resize() {
-    const dpr = getDpr();
-    for (const [c, g] of [[canvas, ctx], [pileCanvas, pctx]]) {
-      c.width = Math.round(innerWidth * dpr);
-      c.height = Math.round(innerHeight * dpr);
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
+    dpr = getDpr();
+    canvas.width = Math.round(innerWidth * dpr);
+    canvas.height = Math.round(innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // El montón solo ocupa la franja de abajo (22%, ver #pile en style.css): canvas pequeño.
+    const pileH = Math.ceil(innerHeight * PILE_VIEW);
+    pileCanvas.style.height = `${pileH}px`;
+    pileCanvas.width = Math.round(innerWidth * dpr);
+    pileCanvas.height = Math.round(pileH * dpr);
+    pctx.setTransform(dpr, 0, 0, dpr, 0, (pileH - innerHeight) * dpr); // mismas coordenadas que la pantalla
     // En móviles la barra de direcciones cambia solo la altura al hacer scroll:
     // entonces no se reconstruye nada, solo se ajustan los canvas.
     if (innerWidth !== lastW) {
@@ -879,10 +893,11 @@
   let frameCount = 0;
 
   function frame(ts) {
+    // En pantallas de 120/144 Hz se dibuja 1 de cada 2 frames: se ve igual y gasta la mitad
+    if (lastTs && ts - lastTs < 10.5) { requestAnimationFrame(frame); return; }
     const dt = lastTs ? Math.min(ts - lastTs, 50) : 16.7;
     lastTs = ts;
     const k = dt / 16.67;
-    const dpr = getDpr();
     const W = innerWidth, H = innerHeight;
     phaseT += 0.01 * k;
     ctx.clearRect(0, 0, W, H);
@@ -943,7 +958,9 @@
     frameAvg = frameAvg * 0.95 + dt * 0.05;
     if (++frameCount % 90 === 0 && frameAvg > 25 && quality > 0.35) {
       quality *= 0.75;
-      fitSnow();
+      frameAvg = 16.7;
+      if (quality < 0.6) body.classList.add('low'); // apaga también las animaciones de fondo (style.css)
+      if (dpr !== getDpr()) resize(); else fitSnow();
     }
 
     requestAnimationFrame(frame);
@@ -1042,11 +1059,11 @@
   btnFs.addEventListener('click', fullscreen);
 
   addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.('input')) return;
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.('input')) return;
     const k = e.key.toLowerCase();
     if (k === 'f') fullscreen();
     else if (k === 'c') share();
-    else if (k === ' ' && !reduceMotion) { e.preventDefault(); celebrate(); launch(); launch(); }
+    else if (k === ' ' && !reduceMotion && !e.target.matches?.('button')) { e.preventDefault(); celebrate(); launch(); launch(); }
   });
 
   let resizeTimer = 0;
@@ -1064,7 +1081,8 @@
     const btn = giftForm.querySelector('button');
     btn.disabled = true;
     giftForm.classList.add('checking');
-    const ok = await Gift.unlock(giftPw.value, 'regalo/data/');
+    let ok = null, offline = false;
+    try { ok = await Gift.unlock(giftPw.value, 'regalo/data/'); } catch { offline = true; }
     giftForm.classList.remove('checking');
     btn.disabled = false;
     if (ok) {
@@ -1072,7 +1090,7 @@
       giftForm.classList.add('opened');
       setTimeout(() => { location.href = 'regalo/'; }, reduceMotion ? 0 : 650);
     } else {
-      giftErr.textContent = 'Esa no es. Prueba otra vez.';
+      giftErr.textContent = offline ? 'Sin conexión. Prueba otra vez.' : 'Esa no es. Prueba otra vez.';
       giftForm.classList.remove('shake');
       void giftForm.offsetWidth;
       giftForm.classList.add('shake');
